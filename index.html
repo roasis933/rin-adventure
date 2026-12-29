@@ -212,8 +212,35 @@ const evo=k=>S.own[k]>=EVO,nm=k=>evo(k)?EVN[k]:ITEM[k].n,zz=k=>evo(k)?2:1,on=k=>
 const DIF=()=>(S.st*NEXT+S.d)/NEXT,maxHp=()=>40+S.lv*3,need=()=>6+S.lv*5;
 const cost=k=>Math.round([15,25,40,60][ITEM[k].r]*(k=='mikan'?GROW.mikan:GROW.cost)**(S.own[k]-1));
 const dmg=k=>WPN[k].d*(1+GROW.weapon*((S.own[k]||1)-1))*(evo(k)?GROW.evolve:1);
-const LINES=[['道に軽トラが止まっている。','りんちゃんは前だけを見ている。','どこかの家のカレーのにおいがする。'],['海は歩けた。','フェリーに手を振った。返事はない。','靴下はもうあきらめた。'],['思ったより固い。','下に実家が見える。','高いところの空気は、ふつうだった。'],['静かだ。','電柱がある。','みかんの星は、少しすっぱいにおいがする。']];
-function say(t){if(quiet)return;$('#say').textContent=t;$('#say').className='on';sayT=3.4}
+/* ---------- ひとりごと。配列に足すだけで増える ---------- */
+const LINES=[
+['道に軽トラが止まっている。','どこかの家のカレーのにおいがする。','かぎ、しめたっけ。','右でいいんだよね。','みかん、まだある。','この道、こんなに長かったかな。','犬がいる家だ。今日はいない。','電柱、さっきも見た。','宿題は、帰ってから。','なんで追いかけてくるの。','帽子、わすれた。','りんちゃんは前だけを見ている。'],
+['海は歩けた。','フェリーに手を振った。返事はない。','靴下はもうあきらめた。','下を見ない。','橋、使えばよかった。','しょっぱい。','島の人が見てる。','波がひざに来た。気にしない。','貝をふんだ。ごめん。','足あとが残らない。','魚のほうが速い。','りんちゃんは泳げない。歩いている。'],
+['思ったより固い。','下に実家が見える。','洗たく物、ほしたままだ。','声がひびかない。','鳥が二度見した。','ちょっとだけ、ちぎった。','雨は下で降ってる。','あの雲、うちの犬に似てる。','どこから登ったんだっけ。','寒くはない。','高いところの空気は、ふつうだった。','りんちゃんは下を見て、すぐやめた。'],
+['静かだ。','電柱がある。','みかんの星は、少しすっぱいにおいがする。','息は、できてる。','夕飯までに帰れるかな。','家、どれだろう。','足音がしない。','ここも右でいいのかな。','星って、近いと岩だ。','だれかの傘が浮いてる。','靴ひもがほどけた。浮いてる。','りんちゃんは宇宙でも右へ行く。']];
+const TALK={
+ near:['多い。','囲まれてる。','通してください。','用事があるので。','ひとりずつにして。','目を合わせない。'],
+ low:['ちょっと、まずい。','足がふらふらする。','まだいける。たぶん。','帰りたい。','次で倒れる気がする。'],
+ calm:['だれも来ない。それはそれで。','いま、ふつうの散歩だ。','あれ、静か。','ゆっくり歩こう。'],
+ record:['ここ、知ってる。','旗だ。前のわたしの。','このへんで倒れたんだった。'],
+ newrec:['ここから先は、知らない。','はじめて見る道だ。'],
+ again:['もう一回。','さっきのは、なし。','今度は走る。','いってきます。二回目の。','家の前までは、いつも順調。','くつ、はき直した。'],
+ full:['もう持てない。','両手がふさがってる。'],
+ many:['まだいるの。','ずいぶん帰ってもらった。'],
+ rich:['お金はある。使うひまがない。','さいふが重い。']};
+const FOUND={jako:['まだあったかい。','これ、投げていいの。'],towel:['いいタオルだ。もったいない。','やわらかい。たたかうけど。'],dango:['串は、返したほうがいいかな。','三つある。三回いける。'],hato:['ついてくるんだ。','えさは持ってない。'],tai:['生だ。','めでたい。落ちてくるけど。'],post:['持っていっていいのかな。','切手、はってない。'],tap:['どこにつながってるんだろう。','しめ方がわからない。'],kacho:['知らない人が、ついてくる。','名刺、もらったことない。'],moon:['小さいほうの月だ。','あれ、上のは。']};
+/* 同じ組のことばは、ひと回りするまで繰り返さない */
+const bags={};function pick(id,a){let b=bags[id];if(!b||!b.q.length){const q=a.map((_,i)=>i);for(let i=q.length-1;i>0;i--){const j=R()*(i+1)|0;[q[i],q[j]]=[q[j],q[i]]}if(b&&q.length>1&&q[q.length-1]==b.l)q.reverse();b=bags[id]={q,l:-1}}return a[b.l=b.q.pop()]}
+let sayP=0,sayWait={},later=null;
+function say(t,p=0){if(quiet||(sayT>0&&p<sayP))return false;$('#say').textContent=t;$('#say').className='on';sayT=Math.max(3.2,1.8+t.length*.13);sayP=p;ambient=Math.max(ambient,7);return true}
+/* 状況への反応。gap 秒は同じ種類を言わない */
+function talk(id,gap=40,p=1){if(quiet||toastT>0||time<(sayWait[id]??-1))return;if(sayT>0&&p<=sayP)return;if(say(pick(id,TALK[id]),p))sayWait[id]=time+gap}
+function mutter(){const n=live().filter(e=>Math.hypot(e.x-RX,e.y-RY)<62).length,go=S.st*NEXT+S.d;
+ if(S.hp<maxHp()*.28)talk('low',30,2);else if(n>=7)talk('near',35);
+ if(S.mark>150&&!broke&&go>S.mark-45)talk('record',90,2);if(broke&&S.mark>0&&go>S.mark+25&&go<S.mark+60)talk('newrec',300,2);
+ if(runT>25&&n==0&&S.hp>maxHp()*.7)talk('calm',80);if(S.eq.every(Boolean)&&!S.fullSaid){S.fullSaid=1;talk('full',60)}
+ if(runT>70)talk('many',200);if(S.yen>=600&&tab=='go'&&Object.keys(S.own).some(k=>S.yen>=cost(k)*2))talk('rich',240)}
+let runT=0,mutT=2;
 /* ---------- 演出の部品 ---------- */
 function bit(x,y,c,k=1,o){if(!quiet&&bits.length<150)bits.push({x,y,vx:(R()-.5)*90*k,vy:-R()*80*k,t:.35+R()*.3,c,s:R()<.4?3:2,g:220,...o})}
 function fx(t,x,y,c='#fff',s=1,l=.28){if(!quiet&&fxs.length<36)fxs.push({t,x,y,c,s,l,a:0,o:R()*6})}
@@ -229,17 +256,17 @@ function hurt(e,k,mul=1,kb=0,s){if(e.dead||e.gone>0)return;let d=(k?dmg(k):4)*mu
 function kill(e){e.dead=1;e.t=e.t0=.7;e.vx=(e.x>=RX?1:-1)*(60+R()*50);e.vy=-130-R()*50;e.rot=0;const y=e.y-e.h/2;
  ({leaf(){fx('puff',e.x,y,'#efe6d2',1.2,.4);for(let i=0;i<3;i++)bit(e.x,y,'',.8,{i:LEAF,g:50,t:.8})},ink(){fx('splat',e.x,y,'#4b3b5c',1.3,.35)},puff(){fx('puff',e.x,y,'#fff',1.5,.45)},feather(){for(let i=0;i<5;i++)bit(e.x,y,'#3a3a4c',.8,{g:40,t:.8,s:3});fx('puff',e.x,y,'#c9c9d6',.7)},split(){fx('star',e.x,y,'#ffd257',1.6)},zoom(){fx('puff',e.x,y,'#fff',.6)},beam(){},spin(){fx('puff',e.x,y,'#e8d9bd',.8)}})[E[e.k].out]();
  if(e.k=='kumo'&&!e.mini&&foes.length<74)for(const s of[-1,1])foes.push(mkFoe('kumo',e.x+s*9,e.y+s*4,e.mx*.3,{mini:1,kv:s*90}));
- if(!e.mini||R()<.4)dropGem(e.x,e.y);since++;if(R()<.03)say('「'+E[e.k].n+'」は帰った。');
+ if(!e.mini||R()<.4)dropGem(e.x,e.y);since++;if(R()<.04&&!quiet&&time>(sayWait.home||0)&&say('「'+E[e.k].n+'」は帰った。'))sayWait.home=time+50;
  const have=S.eq.filter(Boolean).length;if(!loot.length&&have<6&&since>=GROW.first+GROW.dropEvery*(have-1)*(1+DIF()*.5))drop(e.x)}
 function dropGem(x,y){if(R()<GROW.coin)gems.push({x,y:y-8,gy:y+2,v:Math.round(GROW.yen+DIF()*GROW.yenUp),t:'coin',vx:(R()-.5)*70,vy:-120-R()*50,o:R()*6});
  const r=R(),v=r<.006?20:r<.07?5:1,add=q=>gems.length>150?(gems.find(o=>o.t!='coin'&&o.t!='vac')||q).v+=q.v:gems.push(q);add({x,y:y-8,gy:y-2,v,t:v>=20?20:v>=5?5:1,vx:(R()-.5)*50,vy:-90-R()*50,o:R()*6})}
 function drop(x,k){since=0;const w=KS.filter(k=>!on(k)).flatMap(k=>Array([10,7,4,2][ITEM[k].r]).fill(k));if(!w.length)return;loot.push({k:k||w[R()*w.length|0],x:Math.max(30,Math.min(W-30,Math.max(x,RX+30))),y:RY-150,vy:0,gy:RY,b:0})}
 function toast(k,a,b,c=''){if(quiet)return;const t=$('#toast');t.className='on r'+ITEM[k].r;t.innerHTML=`<img src="${URLS[k]}" alt=""><span>${a}<b>${b}</b>${c}</span>`;toastT=2.4;$('#say').className=''}
 function get(k){const i=S.eq.indexOf(null);if(i<0||on(k))return;const isNew=!S.own[k];S.own[k]??=1;S.eq[i]=k;if(isNew)S.fresh.add(k);if(quiet)return;show={k,t:1.2,m:1.2};fx('puff',RX,RY-20,'#d9a468',1.2,.4);bits.push({x:RX,y:RY-24,vx:50,vy:-170,t:.9,g:380,i:LID,sp:9});for(let j=0;j<10;j++)bit(RX,RY-30,j%2?'#ffd257':'#fff',1.4);
- toast(k,isNew?'はじめて拾った':RARE[ITEM[k].r],nm(k),'Lv '+S.own[k]);save();drawAll()}
+ toast(k,isNew?'はじめて拾った':RARE[ITEM[k].r],nm(k),'Lv '+S.own[k]);later={t:2.5,s:pick('f-'+k,FOUND[k])};save();drawAll()}
 function levelUp(){S.lv++;S.hp=Math.min(maxHp(),S.hp+maxHp()*.3);fx('ring',RX,RY-4,'#ffd257',1.4,.45);for(let i=0;i<8;i++)bit(RX,RY-20,i%2?'#ffd257':'#7fcb62',1.3);big('レベルアップ')}
 function die(){if(dead)return;dead=3.2;deaths++;show=null;fx('puff',RX,RY-6,'#fff',1.4,.5)}
-function reborn(){foes=[];shots=[];inks=[];flops=[];gems=[];loot=[];T8={};Object.assign(S,{st:0,d:0,lv:1,xp:0,got:0,run:S.run+1,eq:['mikan',null,null,null,null,null]});S.hp=maxHp();S.mark=S.best;RX=W*.45;RY=G+70;vx=vy=cam=scare=tr=broke=since=skid=ouch=0;face1=1;spawn=1;show=null;save();if(!quiet)drawAll()}
+function reborn(){foes=[];shots=[];inks=[];flops=[];gems=[];loot=[];T8={};Object.assign(S,{st:0,d:0,lv:1,xp:0,got:0,run:S.run+1,eq:['mikan',null,null,null,null,null]});S.hp=maxHp();S.mark=S.best;RX=W*.45;RY=G+70;vx=vy=cam=scare=tr=broke=since=skid=ouch=runT=0;later=null;S.fullSaid=0;face1=1;spawn=1;show=null;save();if(!quiet)drawAll()}
 /* ---------- 敵の動き ---------- */
 function mkFoe(k,x,y,hp,o){return{k,x,y,w:E[k].w,h:E[k].h,hp,mx:hp,fl:0,at:0,kv:0,ky:0,o:R()*TAU,sp:28+R()*10,c:R(),st:0,flip:1,...o}}
 const chase=(e,sp,dt)=>{const dx=RX-e.x,dy=RY-e.y,m=Math.hypot(dx,dy)||1;e.x+=(dx/m*sp-(e.x>RX?scroll*.35:scroll*.1))*dt;e.y+=dy/m*sp*dt;return m};
@@ -303,7 +330,7 @@ function step(dt){if(!(dt>0))return;time+=dt;
   for(const b of bits){b.t-=dt;b.vy+=b.g*dt;if(b.g<60){b.vy=Math.min(b.vy,26);b.vx*=.95}b.x+=b.vx*dt;b.y+=b.vy*dt}bits=bits.filter(b=>b.t>0);for(const f of fxs)f.a+=dt/f.l;fxs=fxs.filter(f=>f.a<1);
   for(const n of nums){n.t-=dt;n.y-=(n.big?16:22)*dt;n.p=Math.max(0,(n.p||0)-dt)}nums=nums.filter(n=>n.t>0);if(show&&(show.t-=dt)<=0)show=null}
  for(const e of foes)if(e.dead){e.t-=dt;e.vy+=360*dt;const o=E[e.k].out;if(o=='spin'){e.x+=e.vx*dt;e.y+=e.vy*dt;e.rot+=11*dt}else if(o=='zoom'){e.x+=(Math.cos(time*14)*150+e.vx*2)*dt;e.y+=(Math.sin(time*14)*110-70)*dt;e.rot+=20*dt}else if(o=='beam')e.y-=95*dt}
- if(dead){const o=dead;dead-=dt;if(!quiet&&o>1.9&&dead<=1.9){$('#fade').textContent=(S.st*NEXT+S.d|0).toLocaleString()+' m まで行った。\n'+(broke?'最高記録！\n':'最高は '+(S.best|0).toLocaleString()+' m\n')+Math.floor(S.got).toLocaleString()+'円 持って帰った。';$('#fade').className='on'}if(o>.6&&dead<=.6){reborn();$('#fade').className=''}if(dead<=0)dead=0;return}
+ if(dead){const o=dead;dead-=dt;if(!quiet&&o>1.9&&dead<=1.9){$('#fade').textContent=(S.st*NEXT+S.d|0).toLocaleString()+' m まで行った。\n'+(broke?'最高記録！\n':'最高は '+(S.best|0).toLocaleString()+' m\n')+Math.floor(S.got).toLocaleString()+'円 持って帰った。';$('#fade').className='on'}if(o>.6&&dead<=.6){reborn();$('#fade').className='';if(!quiet)later={t:1.6,s:pick('again',TALK.again)}}if(dead<=0)dead=0;return}
  /* 移動 */
  if((ai-=dt)<0){ai=.1;think()}scare-=dt;skid-=dt;ouch-=dt;T8.catch-=dt;
  const run=scare>0,sp=run?52:27,q=Math.min(1,dt*7);vx+=(Math.cos(goal.a)*sp-vx)*q;vy+=(Math.sin(goal.a)*sp-vy)*q;
@@ -322,7 +349,7 @@ function step(dt){if(!(dt>0))return;time+=dt;
  if(!quiet&&(saveT-=dt)<0){saveT=2;save()}
  const go=S.st*NEXT+S.d;if(go>S.best)S.best=go;if(!broke&&S.best>S.mark){broke=1;if(S.mark>0){big('記録更新',56,1.8);fx('ring',RX,RY-4,'#d93a34',1.6,.5);for(let i=0;i<22;i++)bit(RX,RY-26,['#d93a34','#ffd257','#fff'][i%3],2)}}
  if(!tr&&S.st<3&&S.d>=NEXT)tr=1.2;if(tr>0){const o=tr;tr=Math.max(0,tr-dt);if(o>.6&&tr<=.6){S.st++;S.d-=NEXT;foes=[];shots=[];inks=[];flops=[];T8.dive=null;for(const q of gems)q.m=q.m||.01}}
- if((ambient-=dt)<0){ambient=9+R()*7;if(!(toastT>0))say(LINES[S.st][R()*3|0])}
+ runT+=dt;if(!quiet){if(later&&(later.t-=dt)<0){say(later.s,2);later=null}if((mutT-=dt)<0){mutT=1;mutter()}if((ambient-=dt)<0){ambient=9+R()*6;if(!(toastT>0)&&!later&&!(sayT>0))say(pick('st'+S.st,LINES[S.st]))}}
  if((spawn-=dt)<0&&!tr&&foes.length<Math.min(70,HARD.cap+DIF()*HARD.capUp)){spawn=Math.max(.055,HARD.gap/(1+DIF()*HARD.gapUp))*(.6+R()*.8);const k=STAGE[S.st].e[R()*2|0];foes.push(mkFoe(k,R()<.6?-20:W+20,G+14+R()*196,E[k].hp*HARD.hp*(1+DIF()*HARD.hpUp)**HARD.hpPow*HARD.hpExp**DIF()))}
  /* 敵 */
  const bite=Math.round((HARD.dmg+DIF()*HARD.dmgUp)*HARD.dmgExp**DIF());
